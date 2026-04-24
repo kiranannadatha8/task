@@ -153,8 +153,16 @@ async function main(): Promise<void> {
     predIndex.set(`${p.case_id}::${p.study_id}`, p.predicted_is_relevant);
   }
 
-  // Invariant: every truth row must have a prediction. A missing row is a
-  // server-side bug, not silently skipped, otherwise accuracy would be inflated.
+  // Challenge spec (rule #5): "If you skip an examination, that missing
+  // prediction counts as incorrect." We attribute a missing row to the error
+  // bin OPPOSITE the truth (truth=true → FN, truth=false → FP) so the
+  // confusion matrix stays coherent AND the denominator includes it.
+  //
+  // This differs from a prior version of this harness that `continue`d past
+  // missing rows, silently inflating accuracy. Our server has an invariant
+  // that guarantees complete responses, but the scoring harness must still
+  // honor the challenge's contract even if a future regression reintroduces
+  // dropped rows.
   const overall = emptyMatrix();
   const byModality = new Map<string, ConfusionMatrix>();
   const caseModality = new Map<string, string>();
@@ -164,18 +172,19 @@ async function main(): Promise<void> {
   for (const t of fixture.truth) {
     const key = `${t.case_id}::${t.study_id}`;
     const predicted = predIndex.get(key);
-    if (predicted === undefined) {
-      missing += 1;
-      continue;
-    }
-    addToMatrix(overall, predicted, t.is_relevant_to_current);
+    // A missing prediction counts as incorrect: pretend the server answered
+    // the OPPOSITE of truth so it lands in FN or FP accordingly.
+    const effective = predicted ?? !t.is_relevant_to_current;
+    if (predicted === undefined) missing += 1;
+
+    addToMatrix(overall, effective, t.is_relevant_to_current);
     const mod = caseModality.get(t.case_id) ?? 'UNKNOWN';
     let m = byModality.get(mod);
     if (!m) {
       m = emptyMatrix();
       byModality.set(mod, m);
     }
-    addToMatrix(m, predicted, t.is_relevant_to_current);
+    addToMatrix(m, effective, t.is_relevant_to_current);
   }
 
   const acc = accuracy(overall);
@@ -187,7 +196,7 @@ async function main(): Promise<void> {
   process.stdout.write(`fixture       : ${FIXTURE}\n`);
   process.stdout.write(`cases         : ${cases.length}\n`);
   process.stdout.write(`priors judged : ${total}\n`);
-  if (missing > 0) process.stdout.write(`missing preds : ${missing} (counted as wrong? no — excluded)\n`);
+  if (missing > 0) process.stdout.write(`missing preds : ${missing} (counted as incorrect per challenge rule #5)\n`);
   process.stdout.write(`duration_ms   : ${duration_ms}\n`);
   process.stdout.write(`\naccuracy = ${acc.toFixed(4)} (${correct} / ${total})\n`);
   process.stdout.write(`confusion: TP=${overall.tp}  FP=${overall.fp}  TN=${overall.tn}  FN=${overall.fn}\n`);

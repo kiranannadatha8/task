@@ -212,6 +212,40 @@ ECHO is the weakest bucket across all three models — cardiac cases carry long 
 
 ---
 
+## 🫀 Clinician-informed error taxonomy — ECHO & cross-modality cardiac
+
+ECHO is our weakest bucket (0.82 across all 5.4 variants; 605 cases, ~110 errors). The errors aren't random — they cluster around a handful of clinically non-obvious patterns. Reviewing the confusion on this bucket with a radiologist mindset yields five failure modes:
+
+### Failure modes we likely get wrong
+
+| # | Pattern | Clinical reality | What the model probably does |
+|---|---|---|---|
+| 1 | **Current: ECHO · Prior: stress test / NM myocardial perfusion** | Strongly relevant — the perfusion study characterizes ischemia; the ECHO characterizes contractile function; a radiologist always wants both for context. | Likely marks irrelevant because the modality token ("NM", "stress") doesn't match "ECHO". |
+| 2 | **Current: stress ECHO · Prior: resting ECHO** | Strongly relevant — side-by-side rest/stress is the core diagnostic workflow. | May mark relevant (same modality), but probably misses the time-ordered comparison intent. |
+| 3 | **Current: ECHO · Prior: CT coronary calcium / CT angio** | Relevant — anatomic coronary assessment informs wall-motion interpretation. | Likely irrelevant (cross-modality CT ≠ ECHO). Our V1 rubric's "same modality" clause can't catch this. |
+| 4 | **Current: ECHO · Prior: chest X-ray** | Usually **irrelevant** in isolation (chest XR isn't a cardiac study), BUT becomes relevant for pericardial effusion f/u, pulmonary edema context, device placement (pacemakers). Context-dependent. | Probably false-positive on "CHEST" string overlap. |
+| 5 | **Pre-op cardiac clearance workflow** | Any prior cardiac imaging of any modality is relevant when the current study is pre-op risk stratification (often phrased as "ECHO pre-op" or "stress test pre-op"). | Model has no window into the *intent* signal — only the description string. Largely missed. |
+
+### What fixing this looks like
+
+**Short-term (single-day):**
+- Add 2-3 V2-style exemplars drawn exclusively from failure modes #1 and #3 (ECHO ↔ stress/NM perfusion = relevant; ECHO ↔ CT coronary = relevant). Keep them synthetic per our no-leak rule.
+- Expected lift: ECHO 0.82 → ~0.88; overall +0.2 pp.
+
+**Medium-term (needs domain partnership):**
+- Work with a cardiologist to enumerate a proper cross-modality cardiac ontology: the ≈ 12 descriptive study types that co-inform (ECHO, stress ECHO, NM myoperf, CT coronary calcium, CT coronary angio, cardiac MRI, ambulatory monitor reports, pre-op clearance templates). Encode as a small lookup table in `src/prompt.ts`.
+- Expected lift: ECHO 0.82 → ~0.93; overall +0.4 pp.
+
+**Long-term (genuinely hard):**
+- Infer the **clinical intent** of the current study from its description and the patient's age / referral pattern (not exposed in this dataset). Pre-op clearance vs. active symptom investigation vs. follow-up surveillance each weight prior relevance differently. Needs either a second-stage LLM call with intent extraction, or a richer feature in the request payload.
+- Expected lift: unclear — this is where label-noise likely dominates. An audit against clinical ground truth (not just the dataset labels) would be the honest next step.
+
+### Why we didn't implement these pre-submission
+
+The four measured prompt experiments (V1/V2/V3/V4) suggested the prompt-engineering ROI was flat or negative once V1 was in place. Blind additions to the rubric (exemplars, taxonomy) made overall accuracy worse because they biased the whole decision, not just the weak bucket. A clinician-informed ECHO-specific exemplar set is the one intervention the data says should pay off — we logged it as the top "one more day" work rather than guess at it under time pressure.
+
+---
+
 ## 🧭 How I would improve it (one more day)
 
 1. **ECHO-targeted exemplars.** ECHO at 0.82 is the biggest drag on the overall number. Adding 2–3 exemplars that show "prior cardiac imaging in any modality is usually relevant" would likely lift ECHO to 0.90+ and pick up ~0.25 pp of overall accuracy. Keep the exemplars synthetic (non-leaking) as verified in [test/prompt.test.ts](test/prompt.test.ts).
