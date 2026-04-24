@@ -1,0 +1,78 @@
+{
+  "challenge_id": "relevant-priors-v1",
+  "schema_version": 1,
+  "generated_at": "2026-04-24T00:00:00.000Z",
+  "cases": [
+    {
+      "case_id": "tiny-1",
+      "patient_id": "p1",
+      "patient_name": "Test, One",
+      "current_study": {
+        "study_id": "c1",
+        "study_description": "CHEST 2 VIEW FRONTAL & LATRL",
+        "study_date": "2026-04-01"
+      },
+      "prior_studies": [
+        {
+          "study_id": "c1-prior-1",
+          "study_description": "CHEST 2 VIEW FRONTAL & LATRL",
+          "study_date": "2025-10-14"
+        },
+        {
+          "study_id": "c1-prior-2",
+          "study_description": "CT ABD/PEL WITH CNTRST",
+          "study_date": "2024-06-03"
+        }
+      ]
+    },
+    {
+      "case_id": "tiny-2",
+      "patient_id": "p2",
+      "patient_name": "Test, Two",
+      "current_study": {
+        "study_id": "c2",
+        "study_description": "MAM screen BI with tomo",
+        "study_date": "2026-04-05"
+      },
+      "prior_studies": [
+        {
+          "study_id": "c2-prior-1",
+          "study_description": "MAMMOGRAPHY SCREENING BILATERAL",
+          "study_date": "2025-04-01"
+        },
+        {
+          "study_id": "c2-prior-2",
+          "study_description": "XR ANKLE 3V",
+          "study_date": "2021-08-12"
+        }
+      ]
+    },
+    {
+      "case_id": "tiny-3",
+      "patient_id": "p3",
+      "patient_name": "Test, Three",
+      "current_study": {
+        "study_id": "c3",
+        "study_description": "MRI BRAIN WITHOUT CONTRAST",
+        "study_date": "2026-03-20"
+      },
+      "prior_studies": [
+        {
+          "study_id": "c3-prior-1",
+          "study_description": "CT HEAD WITHOUT CNTRST",
+          "study_date": "2025-11-10"
+        },
+        {
+          "study_id": "c3-prior-2",
+          "study_description": "MRI BRAIN WITH AND WITHOUT CONTRAST",
+          "study_date": "2024-08-22"
+        },
+        {
+          "study_id": "c3-prior-3",
+          "study_description": "XR Chest 1V Frontal Only",
+          "study_date": "2023-12-01"
+        }
+      ]
+    }
+  ]
+}

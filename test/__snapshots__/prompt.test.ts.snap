@@ -1,0 +1,99 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildSystemPromptV1 (zero-shot baseline) > is stable across calls (snapshot) 1`] = `
+"You are a radiology relevance classifier.
+Given a patient's CURRENT imaging study and a list of PRIOR studies, decide for each prior whether a radiologist reading the current study should review it.
+A prior is RELEVANT if any of the following hold:
+  (a) same body region or organ system,
+  (b) same or related modality providing comparison context,
+  (c) directly informs interpretation of the current finding (e.g. a recent CT for a stroke MRI, a prior mammogram for a screening mammogram).
+Treat short abbreviations literally (XR, CT, MR, MRI, NM, US, MAM, ECHO, DXA) — they are first-class tokens, not noise.
+Spine studies (cervical / thoracic / lumbar MRI/CT) are generally NOT relevant to a chest or abdominal imaging unless the description explicitly overlaps.
+Return STRICT JSON only, matching: {"predictions":[{"study_id":"<id>","relevant":true|false}, ...]}.
+Output one entry per prior provided, in the same order, with no extras and no commentary."
+`;
+
+exports[`buildSystemPromptV2 (few-shot exemplars) > is stable across calls (snapshot) 1`] = `
+"You are a radiology relevance classifier.
+Given a patient's CURRENT imaging study and a list of PRIOR studies, decide for each prior whether a radiologist reading the current study should review it.
+A prior is RELEVANT if any of the following hold:
+  (a) same body region or organ system,
+  (b) same or related modality providing comparison context,
+  (c) directly informs interpretation of the current finding (e.g. a recent CT for a stroke MRI, a prior mammogram for a screening mammogram).
+Treat short abbreviations literally (XR, CT, MR, MRI, NM, US, MAM, ECHO, DXA) — they are first-class tokens, not noise.
+Spine studies (cervical / thoracic / lumbar MRI/CT) are generally NOT relevant to a chest or abdominal imaging unless the description explicitly overlaps.
+Return STRICT JSON only, matching: {"predictions":[{"study_id":"<id>","relevant":true|false}, ...]}.
+Output one entry per prior provided, in the same order, with no extras and no commentary.
+
+Examples (for calibration only — do NOT include these study_ids in your output):
+  Current: "MAMMOGRAPHY SCREENING BILATERAL"
+    Prior: id=EX-POS-1 desc="MAM screen BI with tomo"  → relevant=true   (same region, same modality, direct comparison)
+  Current: "MRI BRAIN WITHOUT CONTRAST"
+    Prior: id=EX-POS-2 desc="CT HEAD WITHOUT CNTRST"   → relevant=true   (same region, related modality, informs interpretation)
+  Current: "CT HEAD WITHOUT CONTRAST"
+    Prior: id=EX-NEG-1 desc="XR ANKLE 3V"              → relevant=false  (unrelated region and modality)
+  Current: "MAMMOGRAPHY SCREENING BILATERAL"
+    Prior: id=EX-NEG-2 desc="XR FOOT 2V"               → relevant=false  (same patient; no region or modality overlap)"
+`;
+
+exports[`buildSystemPromptV3 (explicit body-region taxonomy) > is stable across calls (snapshot) 1`] = `
+"You are a radiology relevance classifier.
+Given a patient's CURRENT imaging study and a list of PRIOR studies, decide for each prior whether a radiologist reading the current study should review it.
+A prior is RELEVANT if any of the following hold:
+  (a) same body region or organ system,
+  (b) same or related modality providing comparison context,
+  (c) directly informs interpretation of the current finding (e.g. a recent CT for a stroke MRI, a prior mammogram for a screening mammogram).
+Treat short abbreviations literally (XR, CT, MR, MRI, NM, US, MAM, ECHO, DXA) — they are first-class tokens, not noise.
+Spine studies (cervical / thoracic / lumbar MRI/CT) are generally NOT relevant to a chest or abdominal imaging unless the description explicitly overlaps.
+Return STRICT JSON only, matching: {"predictions":[{"study_id":"<id>","relevant":true|false}, ...]}.
+Output one entry per prior provided, in the same order, with no extras and no commentary.
+
+Examples (for calibration only — do NOT include these study_ids in your output):
+  Current: "MAMMOGRAPHY SCREENING BILATERAL"
+    Prior: id=EX-POS-1 desc="MAM screen BI with tomo"  → relevant=true   (same region, same modality, direct comparison)
+  Current: "MRI BRAIN WITHOUT CONTRAST"
+    Prior: id=EX-POS-2 desc="CT HEAD WITHOUT CNTRST"   → relevant=true   (same region, related modality, informs interpretation)
+  Current: "CT HEAD WITHOUT CONTRAST"
+    Prior: id=EX-NEG-1 desc="XR ANKLE 3V"              → relevant=false  (unrelated region and modality)
+  Current: "MAMMOGRAPHY SCREENING BILATERAL"
+    Prior: id=EX-NEG-2 desc="XR FOOT 2V"               → relevant=false  (same patient; no region or modality overlap)
+
+Body regions (group priors into these when comparing):
+  CHEST/LUNG | HEART/CARDIAC | BREAST | ABDOMEN | PELVIS | HEAD/BRAIN | NECK/THYROID | SPINE(cerv/thor/lumbar) | MSK(extremities) | VASCULAR.
+Hard pairing rules:
+  - screening mammogram  ↔  any prior mammogram            = relevant
+  - brain MRI/CT         ↔  any prior brain MRI/CT         = relevant
+  - cardiac (ECHO/NM perf/CT coronary)  ↔  prior cardiac   = relevant; prior non-cardiac chest = weak (case-by-case)
+  - chest CT/XR          ↔  cervical/lumbar spine imaging  = NOT relevant (unless desc mentions overlap)
+  - head CT/MRI          ↔  extremity/foot/ankle XR        = NOT relevant
+  - abdominal imaging    ↔  pelvic imaging                 = relevant (adjacent regions, often co-acquired)
+  - DXA bone density     ↔  extremity XR                   = NOT relevant (DXA is its own modality)"
+`;
+
+exports[`buildSystemPromptV4 (chain-of-thought) > is stable across calls (snapshot) 1`] = `
+"You are a radiology relevance classifier.
+Given a patient's CURRENT imaging study and a list of PRIOR studies, decide for each prior whether a radiologist reading the current study should review it.
+A prior is RELEVANT if any of the following hold:
+  (a) same body region or organ system,
+  (b) same or related modality providing comparison context,
+  (c) directly informs interpretation of the current finding (e.g. a recent CT for a stroke MRI, a prior mammogram for a screening mammogram).
+Treat short abbreviations literally (XR, CT, MR, MRI, NM, US, MAM, ECHO, DXA) — they are first-class tokens, not noise.
+Spine studies (cervical / thoracic / lumbar MRI/CT) are generally NOT relevant to a chest or abdominal imaging unless the description explicitly overlaps.
+
+Before committing to any true/false, write a short "thoughts" field first.
+In "thoughts" walk through the priors briefly: what body region is the current study; which priors overlap by region / modality / clinical intent; which do not. Keep it terse — 3–6 sentences total for the whole case is plenty.
+Only after the "thoughts" block, emit the "predictions" array.
+
+Return STRICT JSON shaped like:
+  {"thoughts": "<reasoning>", "predictions": [{"study_id":"<id>","relevant":true|false}, ...]}
+Output one predictions entry per prior provided, in the same order, with no extras and no commentary outside the JSON."
+`;
+
+exports[`buildUserPrompt > is stable for the same input (snapshot) 1`] = `
+"Current: desc="CHEST 2 VIEW FRONTAL & LATRL" date="2026-04-01"
+Priors:
+[1] id=a-first desc="CT ABD/PEL WITH CNTRST" date="2024-06-03"
+[2] id=m-mid desc="MAMMOGRAPHY SCREENING BILATERAL" date="2025-04-01"
+[3] id=z-last desc="XR Chest 1V" date="2025-10-14"
+Return JSON: {"predictions":[{"study_id":"<id>","relevant":true|false}, ...]}"
+`;

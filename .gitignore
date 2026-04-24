@@ -1,0 +1,28 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Cache (persisted across runs, but not source-controlled)
+data/cache/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Submission artifact
+submission.zip
+
+# Claude Code / agent-harness state — not project code
+.claude/

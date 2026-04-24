@@ -1,0 +1,36 @@
+# Render.com blueprint — one-click deploy of the /predict service.
+# Usage: push this repo to GitHub, then "New Blueprint Instance" on Render
+# and point it at the repo. OPENAI_API_KEY must be set manually in the
+# Render dashboard (sync: false below prevents it from ever being committed).
+#
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: relevant-priors-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Fastify binds to 0.0.0.0 internally; Render exposes it on HTTPS 443.
+    healthCheckPath: /healthz
+    # Keep the free tier from sleeping between the first-submission timeout
+    # and the warm-cache retry (hint #6 in the challenge brief). Without this
+    # the 15-min idle timer kicks in and the cache is lost on cold start.
+    # Render's autoDeploy default is on (redeploy on git push).
+    autoDeploy: true
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false              # set manually in the dashboard, never committed
+      - key: MODEL
+        value: gpt-5.4-nano      # measured winner on public split
+      - key: PROMPT_VERSION
+        value: v1
+      - key: LOG_MODE
+        value: json
+      - key: LLM_CONCURRENCY
+        value: "8"
+      - key: CACHE_PATH
+        value: /app/data/cache/predictions.jsonl
+      - key: NODE_ENV
+        value: production
